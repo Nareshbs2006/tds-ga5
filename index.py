@@ -573,6 +573,8 @@ def roe_verify():
 
 @app.post("/total")
 async def roe_total(request: Request):
+    if request.headers.get("x-api-key") != "key-d137eb0b6adf3d76154e":
+        return JSONResponse({"error": "invalid or missing API key"}, status_code=401, headers=CORS)
     def bad(msg):
         return JSONResponse({"error": msg}, status_code=400, headers=CORS)
     try:
