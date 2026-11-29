@@ -568,3 +568,20 @@ SVC_CODE = "svc-3e377f9b0a"
 @app.get("/verify")
 def roe_verify():
     return {"code": SVC_CODE}
+
+
+
+@app.post("/total")
+async def roe_total(request: Request):
+    body = await request.json()
+    items = (body or {}).get("items") or []
+    total = 0
+    for it in items:
+        if str(it.get("sku", "")).strip().lower() == "ketchup":
+            continue
+        total += float(it.get("price") or 0) * float(it.get("qty") or 0)
+    if len(items) > 0:
+        total += 15
+    if total == int(total):
+        total = int(total)
+    return {"total": total}
