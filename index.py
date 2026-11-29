@@ -559,3 +559,12 @@ def health():
 def dump(kind: str = "classify", i: int = 0):
     data = CAPTURE.get(kind) or []
     return JSONResponse({"n": len(data), "item": data[i] if i < len(data) else None}, headers=CORS)
+
+
+# ---------------- ROE API service desk ----------------
+SVC_CODE = "svc-3e377f9b0a"
+
+
+@app.get("/verify")
+def roe_verify():
+    return {"code": SVC_CODE}
