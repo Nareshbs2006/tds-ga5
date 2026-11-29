@@ -573,13 +573,30 @@ def roe_verify():
 
 @app.post("/total")
 async def roe_total(request: Request):
-    body = await request.json()
-    items = (body or {}).get("items") or []
+    def bad(msg):
+        return JSONResponse({"error": msg}, status_code=400, headers=CORS)
+    try:
+        body = json.loads((await request.body()) or b"")
+    except Exception:
+        return bad("body is not JSON")
+    if not isinstance(body, dict):
+        return bad("body must be a JSON object")
+    items = body.get("items")
+    if not isinstance(items, list):
+        return bad("items must be a list")
     total = 0
     for it in items:
+        if not isinstance(it, dict):
+            return bad("each item must be an object")
+        qty = it.get("qty")
+        price = it.get("price")
+        if isinstance(qty, bool) or not isinstance(qty, (int, float)) or qty != int(qty) or qty < 1:
+            return bad("qty must be a whole number >= 1")
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or price < 0:
+            return bad("price must be a non-negative number")
         if str(it.get("sku", "")).strip().lower() == "ketchup":
             continue
-        total += float(it.get("price") or 0) * float(it.get("qty") or 0)
+        total += price * int(qty)
     if len(items) > 0:
         total += 15
     if total == int(total):
