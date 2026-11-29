@@ -571,8 +571,7 @@ def roe_verify():
 
 
 
-@app.post("/total")
-async def roe_total(request: Request):
+async def _roe_total_core(request: Request):
     if request.headers.get("x-api-key") != "key-d137eb0b6adf3d76154e":
         return JSONResponse({"error": "invalid or missing API key"}, status_code=401, headers=CORS)
     def bad(msg):
@@ -604,3 +603,42 @@ async def roe_total(request: Request):
     if total == int(total):
         total = int(total)
     return {"total": total}
+
+
+
+@app.post("/total")
+async def roe_total(request: Request):
+    return await _roe_total_core(request)
+
+
+ORDERS = {}
+
+
+@app.post("/orders")
+async def roe_orders(request: Request):
+    if request.headers.get("x-api-key") != "key-d137eb0b6adf3d76154e":
+        return JSONResponse({"error": "invalid or missing API key"}, status_code=401, headers=CORS)
+    try:
+        body = json.loads((await request.body()) or b"")
+    except Exception:
+        return JSONResponse({"error": "body is not JSON"}, status_code=400, headers=CORS)
+    if not isinstance(body, dict) or not body.get("order_id"):
+        return JSONResponse({"error": "order_id is required"}, status_code=400, headers=CORS)
+    oid = str(body["order_id"])
+    if oid in ORDERS:
+        return JSONResponse({"order_id": oid, "total": ORDERS[oid]}, status_code=200, headers=CORS)
+    res = await _roe_total_core(request)
+    if isinstance(res, JSONResponse):
+        return res
+    ORDERS[oid] = res["total"]
+    return JSONResponse({"order_id": oid, "total": res["total"]}, status_code=201, headers=CORS)
+
+
+@app.get("/orders/summary")
+def roe_orders_summary(request: Request):
+    if request.headers.get("x-api-key") != "key-d137eb0b6adf3d76154e":
+        return JSONResponse({"error": "invalid or missing API key"}, status_code=401, headers=CORS)
+    rev = sum(ORDERS.values())
+    if rev == int(rev):
+        rev = int(rev)
+    return {"count": len(ORDERS), "revenue": rev}
