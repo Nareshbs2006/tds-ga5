@@ -598,6 +598,8 @@ async def _roe_total_core(request: Request):
         if str(it.get("sku", "")).strip().lower() == "ketchup":
             continue
         total += price * int(qty)
+    if str(body.get("coupon") or "").strip() == "ROE47":
+        total = int(total * 0.85 + 0.5 + 1e-9)
     if len(items) > 0:
         total += 15
     if total == int(total):
